@@ -39,9 +39,11 @@ cp "$IMG" "$UPD"
 sz=$(stat -c %s "$UPD"); [ "$sz" -ge "$MIN" ] || truncate -s "$MIN" "$UPD"
 sz=$(stat -c %s "$UPD"); [ "$sz" -le "$MAX" ] || { echo "image-arm64: $sz bytes > slot B (1 GiB)" >&2; exit 1; }
 # boot.cmd's boot-config word: with a RAM setting on the card it stores {'PHRM', MB} at 0x402FFFF8 -- image offset
-# 0xFFFF8, the 32-bit shim's pad -- just before the jump; in a 64-bit image that offset is kernel code or data
-if [ "$(stat -c %s "$IMG")" -gt $((0xFFFF8)) ]; then
-  echo "image-arm64: note: offset 0xFFFF8 is inside the image; a card with a boot config sector (0x1801) overwrites it"
-fi
+# 0xFFFF8 -- just before the jump. board.env's BOOTCFG_OFF makes the link keep it a hole (__bootcfg); check that it did
+ELF="$(dirname "$IMG")/ekern.elf"
+bc=$(${TC:-aarch64-linux-gnu-}nm "$ELF" 2>/dev/null | awk '$3=="__bootcfg"{print $1}')
+st=$(${TC:-aarch64-linux-gnu-}nm "$ELF" 2>/dev/null | awk '$3=="_start"{print $1}')
+[ -n "$bc" ] && [ -n "$st" ] && [ $((0x$bc - 0x$st)) = $((0xFFFF8)) ] || {
+  echo "image-arm64: the boot-config word is not a hole at image offset 0xFFFF8 (__bootcfg=$bc _start=$st)" >&2; exit 1; }
 sha256sum "$UPD" | sed "s|$OUT/||" > "$UPD.sha256"
 echo "image ok: $UPD ($sz bytes, from $(stat -c %s "$IMG") bytes of Image)"
