@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Copyright The Phorepoc Authors
+# SPDX-License-Identifier: EPL-2.0 OR GPL-2.0-or-later
+
+# recipes/image-arm64.sh -- the PinePhone 64-bit image: the slot B update image, as recipes/image.sh makes the 32-bit
+# one (phorepoc-pinephone-update.img). Runs on Linux inside the arm64 toolchain container.
+#   1. adaptation-arm64 recipes/kernel.sh with this board layer (os/board/arm64, board-arm64.conf): the kernel, the
+#      A64 hooks and the board's facts, with the 64-bit ROM file list (PORF, pdk tools/p64rom.py) linked in when
+#      ROMFILES (default <build>/rom/romfiles64.bin) exists -> <build>/arm64/Image
+#   2. the slot B image: the raw Image (entry at its first byte, boot.cmd copies slot B to 0x40200000 and jumps there
+#      in EL2), padded to at least 1 MiB + 4 KiB (the 32-bit images' 1 MiB shim area + a tail: a smaller slot B image
+#      never started), at most slot B's 1 GiB -> <build>/pinephone-arm64/<ASSET>-update.img
+# NOROM=1 = the kernel without a ROM file list (the kernel's own checks only). PHOREPOC_ADAPTATION_ARM64 = the
+# adaptation-arm64 checkout (default: beside this repository).
+set -eu
+PDK="${PHOREPOC_PDK:?run it with phe image recipe image-arm64 -b pinephone}"
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+export PHOREPOC_CORE="${PHOREPOC_CORE:-$PDK/../core}"
+export PHOREPOC_BUILD="${PHOREPOC_BUILD:-$PHOREPOC_CORE/build}"
+ARM64="${PHOREPOC_ADAPTATION_ARM64:-$HERE/../adaptation-arm64}"
+CONF="$HERE/board-arm64.conf"
+ASSET="$(sed -n 's/^ASSET=\([^ #]*\).*/\1/p' "$CONF")"
+KB="$(sed -n 's/^KERNEL_BOARD=\([^ #]*\).*/\1/p' "$CONF")"
+[ -n "$ASSET" ] && [ -n "$KB" ] || { echo "image-arm64: ASSET / KERNEL_BOARD missing in $CONF" >&2; exit 1; }
+[ -f "$ARM64/recipes/kernel.sh" ] || { echo "image-arm64: no adaptation-arm64 at $ARM64" >&2; exit 1; }
+export KOUT="${KOUT:-$PHOREPOC_BUILD/arm64}"
+OUT="$PHOREPOC_BUILD/pinephone-arm64"; mkdir -p "$OUT"
+if [ "${NOROM:-0}" = 1 ]; then export ROMFILES=/nonexistent; fi
+
+echo "[1/2] kernel ($KB)"
+PHOREPOC_ARM64_BOARD="$HERE/$KB" bash "$ARM64/recipes/kernel.sh"
+
+echo "[2/2] slot B image"
+IMG="$KOUT/Image"; UPD="$OUT/$ASSET-update.img"
+# the arm64 Image header (kernel.sh's bootstrap): magic "ARM\x64" at 0x38, flags 0xA (LE, 4K pages) at 0x18
+[ "$(od -An -tx1 -j56 -N4 "$IMG" | tr -d ' \n')" = 41524d64 ] || { echo "image-arm64: $IMG has no arm64 Image header" >&2; exit 1; }
+MIN=1052672; MAX=$((1024 * 1024 * 1024))
+cp "$IMG" "$UPD"
+sz=$(stat -c %s "$UPD"); [ "$sz" -ge "$MIN" ] || truncate -s "$MIN" "$UPD"
+sz=$(stat -c %s "$UPD"); [ "$sz" -le "$MAX" ] || { echo "image-arm64: $sz bytes > slot B (1 GiB)" >&2; exit 1; }
+# boot.cmd's boot-config word: with a RAM setting on the card it stores {'PHRM', MB} at 0x402FFFF8 -- image offset
+# 0xFFFF8, the 32-bit shim's pad -- just before the jump; in a 64-bit image that offset is kernel code or data
+if [ "$(stat -c %s "$IMG")" -gt $((0xFFFF8)) ]; then
+  echo "image-arm64: note: offset 0xFFFF8 is inside the image; a card with a boot config sector (0x1801) overwrites it"
+fi
+sha256sum "$UPD" | sed "s|$OUT/||" > "$UPD.sha256"
+echo "image ok: $UPD ($sz bytes, from $(stat -c %s "$IMG") bytes of Image)"
