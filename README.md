@@ -51,13 +51,15 @@ phe device push phorepoc-pinephone-update.img -w "Idle: ready"
 
 - **The interface.** The home screen, the menu and the built-in apps, with their transition effects, composed on the
   GPU (OpenGL ES through [Mesa](https://github.com/Phorepoc/mesa-symbian)).
-- **The touch screen** and the power key.
+- **The touch screen**, the power key and the volume keys.
 - **Wi-Fi**, with modern TLS, so apps and the web work over today's internet.
 - **Sound** through the speaker.
+- **The cameras**: rear and front stills with the Camera app, installed as a SIS from
+  [camera-a64](https://github.com/Phorepoc/camera-a64/releases/latest).
 - **The motion sensors**, through Symbian's own sensor framework.
 - **Apps and games** made for Symbian^3, installed from SIS files.
 
-Not yet: the camera, the volume keys, the headphone jack, and calls over the modem.
+Not yet: the headphone jack, the camera flash, and the modem (calls, SMS and mobile data).
 
 ## Building
 
