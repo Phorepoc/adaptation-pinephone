@@ -27,15 +27,17 @@ export KOUT="${KOUT:-$PHOREPOC_BUILD/arm64}"
 OUT="$PHOREPOC_BUILD/pinephone-arm64"; mkdir -p "$OUT"
 if [ "${NOROM:-0}" = 1 ]; then export ROMFILES=/nonexistent; fi
 # the ROM file list from a released 32-bit image (pdk tools/p64romfiles.sh): P64_RELEASE = the 32-bit update image whose
-# file list the 64-bit ROM takes, P64_IMAGES = the 64-bit component build's arm64 images. The ROM is NGA (as image.sh's
-# NGA=1); the record names pdk, core and the adaptations at their checkouts.
+# file list the 64-bit ROM takes, P64_IMAGES = the 64-bit component build's arm64 images. The ROM is CLASSIC (non-NGA),
+# as the 64-bit builds that ran the launcher and the apps on the phone; NGA=1 = the NGA twins (the 64-bit NGA stack
+# does not compose yet). P64_PLUGINS = the build's ECOM registrations (default: beside P64_IMAGES). The record names
+# pdk, core and the adaptations at their checkouts.
 if [ -n "${P64_RELEASE:-}" ] && [ -z "${ROMFILES:-}" ]; then
   echo "[0/2] ROM file list (from $(basename "$P64_RELEASE"))"
   export ROMFILES="$PHOREPOC_BUILD/rom/romfiles64.bin"; mkdir -p "$(dirname "$ROMFILES")"
   A64="${PHOREPOC_ADAPTATION_A64:-$HERE/../adaptation-a64}"
   # the NGA ROM's surface manager LDD: built into the kernel (adaptation-a64 board.env), a built-in device (id 9)
   SM_DEV='--builtin-device Sys\Bin\surfacemanagerdriver.ldd=ldd:9'
-  P64_ARCH=arm64 P64_BOARD=pinephone P64_NGA="${NGA:-1}" P64_ROM_ARGS="${P64_ROM_ARGS-$SM_DEV}" P64_IMAGES="${P64_IMAGES:?P64_IMAGES = the arm64 images}"   P64_CHECKOUTS="$PDK:$PHOREPOC_CORE:$HERE:$ARM64:$A64${PHOREPOC_KERNEL_LP64:+:$PHOREPOC_KERNEL_LP64}"     bash "$PDK/tools/p64romfiles.sh" "$ROMFILES"
+  P64_ARCH=arm64 P64_BOARD=pinephone P64_NGA="${NGA:-0}" P64_PLUGINS="${P64_PLUGINS:-$(dirname "${P64_IMAGES:-.}")/plugins}" P64_ROM_ARGS="${P64_ROM_ARGS-$SM_DEV}" P64_IMAGES="${P64_IMAGES:?P64_IMAGES = the arm64 images}"   P64_CHECKOUTS="$PDK:$PHOREPOC_CORE:$HERE:$ARM64:$A64${PHOREPOC_KERNEL_LP64:+:$PHOREPOC_KERNEL_LP64}"     bash "$PDK/tools/p64romfiles.sh" "$ROMFILES"
 fi
 
 echo "[1/2] kernel ($KB)"
