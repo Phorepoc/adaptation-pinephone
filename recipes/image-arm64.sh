@@ -35,9 +35,7 @@ if [ -n "${P64_RELEASE:-}" ] && [ -z "${ROMFILES:-}" ]; then
   echo "[0/2] ROM file list (from $(basename "$P64_RELEASE"))"
   export ROMFILES="$PHOREPOC_BUILD/rom/romfiles64.bin"; mkdir -p "$(dirname "$ROMFILES")"
   A64="${PHOREPOC_ADAPTATION_A64:-$HERE/../adaptation-a64}"
-  # the NGA ROM's surface manager LDD: built into the kernel (adaptation-a64 board.env), a built-in device (id 9)
-  SM_DEV='--builtin-device Sys\Bin\surfacemanagerdriver.ldd=ldd:9'
-  P64_ARCH=arm64 P64_BOARD=pinephone P64_NGA="${NGA:-0}" P64_PLUGINS="${P64_PLUGINS:-$(dirname "${P64_IMAGES:-.}")/plugins}" P64_ROM_ARGS="${P64_ROM_ARGS-$SM_DEV}" P64_IMAGES="${P64_IMAGES:?P64_IMAGES = the arm64 images}"   P64_CHECKOUTS="$PDK:$PHOREPOC_CORE:$HERE:$ARM64:$A64${PHOREPOC_KERNEL_LP64:+:$PHOREPOC_KERNEL_LP64}"     bash "$PDK/tools/p64romfiles.sh" "$ROMFILES"
+  P64_ARCH=arm64 P64_BOARD=pinephone P64_NGA="${NGA:-0}" P64_PLUGINS="${P64_PLUGINS:-$(dirname "${P64_IMAGES:-.}")/plugins}" P64_IMAGES="${P64_IMAGES:?P64_IMAGES = the arm64 images}"   P64_CHECKOUTS="$PDK:$PHOREPOC_CORE:$HERE:$ARM64:$A64${PHOREPOC_KERNEL_LP64:+:$PHOREPOC_KERNEL_LP64}"     bash "$PDK/tools/p64romfiles.sh" "$ROMFILES"
 fi
 
 echo "[1/2] kernel ($KB)"
