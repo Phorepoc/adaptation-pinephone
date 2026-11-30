@@ -10,7 +10,7 @@
 #   2. the slot B image: the raw Image (entry at its first byte, boot.cmd copies slot B to 0x40200000 and jumps there
 #      in EL2), padded to at least 1 MiB + 4 KiB (the 32-bit images' 1 MiB shim area + a tail: a smaller slot B image
 #      never started), at most slot B's 1 GiB -> <build>/pinephone-arm64/<ASSET>-update.img
-# NOROM=1 = the kernel without a ROM file list (the kernel's own checks only). PHOREPOC_ADAPTATION_ARM64 = the
+# P64_RELEASE + P64_IMAGES = make the ROM file list first ([0/2] below). NOROM=1 = the kernel without a ROM file list (the kernel's own checks only). PHOREPOC_ADAPTATION_ARM64 = the
 # adaptation-arm64 checkout (default: beside this repository).
 set -eu
 PDK="${PHOREPOC_PDK:?run it with phe image recipe image-arm64 -b pinephone}"
@@ -26,6 +26,15 @@ KB="$(sed -n 's/^KERNEL_BOARD=\([^ #]*\).*/\1/p' "$CONF")"
 export KOUT="${KOUT:-$PHOREPOC_BUILD/arm64}"
 OUT="$PHOREPOC_BUILD/pinephone-arm64"; mkdir -p "$OUT"
 if [ "${NOROM:-0}" = 1 ]; then export ROMFILES=/nonexistent; fi
+# the ROM file list from a released 32-bit image (pdk tools/p64romfiles.sh): P64_RELEASE = the 32-bit update image whose
+# file list the 64-bit ROM takes, P64_IMAGES = the 64-bit component build's arm64 images. The ROM is NGA (as image.sh's
+# NGA=1); the record names pdk, core and the adaptations at their checkouts.
+if [ -n "${P64_RELEASE:-}" ] && [ -z "${ROMFILES:-}" ]; then
+  echo "[0/2] ROM file list (from $(basename "$P64_RELEASE"))"
+  export ROMFILES="$PHOREPOC_BUILD/rom/romfiles64.bin"; mkdir -p "$(dirname "$ROMFILES")"
+  A64="${PHOREPOC_ADAPTATION_A64:-$HERE/../adaptation-a64}"
+  P64_ARCH=arm64 P64_BOARD=pinephone P64_NGA="${NGA:-1}" P64_IMAGES="${P64_IMAGES:?P64_IMAGES = the arm64 images}"   P64_CHECKOUTS="$PDK:$PHOREPOC_CORE:$HERE:$ARM64:$A64${PHOREPOC_KERNEL_LP64:+:$PHOREPOC_KERNEL_LP64}"     bash "$PDK/tools/p64romfiles.sh" "$ROMFILES"
+fi
 
 echo "[1/2] kernel ($KB)"
 PHOREPOC_ARM64_BOARD="$HERE/$KB" bash "$ARM64/recipes/kernel.sh"
