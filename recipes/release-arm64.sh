@@ -8,6 +8,14 @@
 # it and this build's arm64 images. P64_RELEASE = a local 32-bit update image instead of the download.
 set -eu
 : "${OUT:?run it with phe image release -b pinephone-arm64}" "${PHOREPOC_BUILD:?}"
+# phe image release runs this on the host (CI: the bare runner); the build tools (compilers, xorriso, the ROM tools)
+# are in the toolchain image, so off a container the recipe runs itself there, with the workspace (the folder holding
+# the checkouts and the build tree) at the same path so every path here stays valid
+if [ ! -f /.dockerenv ] && [ -n "${PHOREPOC_IMAGE:-}" ] && command -v docker >/dev/null; then
+  W="$(cd "${PHOREPOC_PDK:?}/.." && pwd)"
+  ENVS=(); while IFS= read -r v; do ENVS+=(-e "$v"); done < <(env | sed -n 's/^\(\(PHOREPOC\|P64\|X64\|A64\)_[A-Za-z0-9_]*\|OUT\|NGA\|BUILD_ENV\)=.*/\1/p')
+  exec docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$W:$W" -w "$PWD" "${ENVS[@]}" "$PHOREPOC_IMAGE" bash "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" "$@"
+fi
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 CONF="$HERE/board-arm64.conf"
 conf() { sed -n "s/^$1=\([^ #]*\).*/\1/p" "$CONF"; }
