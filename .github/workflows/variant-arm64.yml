@@ -1,0 +1,24 @@
+# Copyright The Phorepoc Authors
+# SPDX-License-Identifier: EPL-2.0 OR GPL-2.0-or-later
+
+# variant-arm64.yml -- the 64-bit PinePhone image (board-arm64.conf: AArch64, the LP64 kernel), run by hand: the pdk's reusable
+# workflow with board_conf board-arm64.conf (core-arm64's layer, then RELEASE = recipes/release-arm64.sh). Never released:
+# the slot B image is this run's artifact (phorepoc-pinephone-arm64); never pushed to the phone by CI.
+name: variant-arm64
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: variant-arm64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    uses: Phorepoc/pdk/.github/workflows/board-image.yml@main
+    with:
+      board_conf: board-arm64.conf
+      board_layer: false
+    permissions:
+      contents: write
+      packages: write
