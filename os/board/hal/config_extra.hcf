@@ -3,3 +3,6 @@ EDisplayMemoryHandle=GetDisplayMemoryHandle
 // as the 2010 NaviEngine SMP BSP does (ne1_tb/hal/config.hcf). Syborg's "0" = values.hda's static 1000000 was wrong
 // for our generic-timer FastCounter (2026-10-17, pinephone-port.md "CPU-speed probe").
 EFastCounterFrequency=ProcessFastCounterFrequency
+// ENanoTickPeriod: the kernel's real nanokernel tick (NKern::TickPeriod, 1000 us), as the 2010 NaviEngine SMP BSP serves
+// it. Syborg's "0" = values.hda's static 10000 did not match the board's 1 ms tick.
+ENanoTickPeriod=ProcessNanoTickPeriod
