@@ -41,4 +41,6 @@ fi
 export P64_IMAGES="${P64_IMAGES:-$PHOREPOC_BUILD/arm64img}"
 bash "$HERE/recipes/image-arm64.sh"
 mkdir -p "$OUT"
-cp "$PHOREPOC_BUILD/pinephone-arm64/$ASSET-update.img" "$PHOREPOC_BUILD/pinephone-arm64/$ASSET-update.img.sha256" "$OUT/"
+cp "$PHOREPOC_BUILD/pinephone-arm64/$ASSET-update.img" "$OUT/"
+# compressed like the 32-bit update image (release.sh); SHA256SUMS-arm64 covers the .xz
+xz -T0 -6 -f "$OUT/$ASSET-update.img"
