@@ -77,9 +77,11 @@ released under the next version.
 | Folder | What it holds |
 |---|---|
 | `os/board/` | The phone's settings, plus the Bluetooth and Wi-Fi configuration and firmware |
+| `os/board/arm64/` | The 64-bit kernel's board layer: the board header, the boot marks, `board.env` |
 | `os/src/` | The Bluetooth driver (`hctl_h5`, `initialisor_rtl`), Wi-Fi start-up, the phone's tests |
 | `os/tools/phorepoc-arm/` | The scripts that make the card image |
-| `recipes/` | The image and release recipes `phe` runs |
+| `recipes/` | The image and release recipes `phe` runs; `image-arm64.sh` makes the 64-bit slot B image |
+| `board-arm64.conf` | The 64-bit board manifest (ISA `armv8.0-a`, the release asset name) |
 | `registry/` | The components this repository adds |
 
 The drivers for the phone's chip, the Allwinner A64, are in [adaptation-a64](https://github.com/Phorepoc/adaptation-a64).

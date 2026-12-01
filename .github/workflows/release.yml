@@ -94,3 +94,44 @@ jobs:
         uses: Phorepoc/pdk/.github/actions/index-refresh@main
         with:
           token: ${{ secrets.INDEX_DISPATCH_TOKEN }}
+
+  # The 64-bit image of the same version (board-arm64.conf + board-arm64.lock): built once the 32-bit release is out
+  # (its ROM file list is that release's update image: recipes/release-arm64.sh), then added to the same release as
+  # phorepoc-pinephone-arm64-* with its own SHA256SUMS-arm64 and built-from-arm64.txt. A failure here leaves the 32-bit
+  # release as it is.
+  image-arm64:
+    needs: [version, publish]
+    if: needs.version.outputs.version != ''
+    uses: Phorepoc/pdk/.github/workflows/board-image.yml@main
+    with:
+      board_conf: board-arm64.conf
+      board_layer: false
+      version: ${{ needs.version.outputs.version }}
+      release_artifact: release-files-arm64
+    permissions:
+      contents: write
+      packages: write
+
+  publish-arm64:
+    needs: [version, image-arm64]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files-arm64
+      - name: Add the 64-bit files to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          at=$(gh api "repos/${{ github.repository }}/commits/$VERSION" -q .sha)
+          [ "$at" = "${{ github.sha }}" ] || { echo "::error::$VERSION is released from $at, not ${{ github.sha }}: nothing uploaded"; exit 1; }
+          cd out
+          # the 32-bit files keep their names; the 64-bit run's checksums and provenance get their own
+          mv built-from.txt built-from-arm64.txt
+          rm -f SHA256SUMS
+          sha256sum phorepoc-pinephone-arm64* built-from-arm64.txt > SHA256SUMS-arm64
+          cat SHA256SUMS-arm64
+          gh release upload "$VERSION" ./* -R "${{ github.repository }}" --clobber
