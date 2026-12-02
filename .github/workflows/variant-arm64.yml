@@ -8,6 +8,12 @@ name: variant-arm64
 
 on:
   workflow_dispatch:
+    inputs:
+      build_env:
+        description: "KEY=VALUE pairs for the image build (none = the plain image)"
+        required: false
+        default: ""
+        type: string
 
 concurrency:
   group: variant-arm64-${{ github.ref }}
@@ -19,6 +25,7 @@ jobs:
     with:
       board_conf: board-arm64.conf
       board_layer: false
+      build_env: ${{ inputs.build_env }}
     permissions:
       contents: write
       packages: write
