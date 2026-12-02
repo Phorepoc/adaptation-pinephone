@@ -14,6 +14,8 @@ set -eu
 if [ ! -f /.dockerenv ] && [ -n "${PHOREPOC_IMAGE:-}" ] && command -v docker >/dev/null; then
   W="$(cd "${PHOREPOC_PDK:?}/.." && pwd)"
   ENVS=(); while IFS= read -r v; do ENVS+=(-e "$v"); done < <(env | sed -n 's/^\(\(PHOREPOC\|P64\|X64\|A64\)_[A-Za-z0-9_]*\|OUT\|NGA\|BUILD_ENV\)=.*/\1/p')
+  # a variant's KEY=VALUE pairs (BUILD_ENV: SSM_TEST=phebench ...) reach the ROM tools as they reach the components
+  for kv in ${BUILD_ENV:-}; do ENVS+=(-e "$kv"); done
   exec docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$W:$W" -w "$PWD" "${ENVS[@]}" "$PHOREPOC_IMAGE" bash "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" "$@"
 fi
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
