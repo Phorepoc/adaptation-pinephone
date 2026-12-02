@@ -59,12 +59,12 @@ MSYS_NO_PATHCONV=1 docker run --rm -e RELEASE="${RELEASE:-0}" -v "$OW:/o" debian
     mkdir -p /tmp/src && cd /tmp/src && apt-get source -qq --download-only "u-boot=$v" >/dev/null
     tar -cf "/o/uboot/u-boot-source-$v.tar" -C /tmp/src .
   fi
-  # P1 and C: as FAT32 file systems; the 8 GiB C: file is sparse and only its front (boot sector, FATs, root) goes
+  # P1 and C: as FAT32 file systems; the 8191 MiB C: file is sparse (not 8 GiB: sd_layout.py) and only its front (boot sector, FATs, root) goes
   # into the card image
   truncate -s 60M /tmp/p1.img; mkfs.vfat -F 32 -n PHOREPOC /tmp/p1.img >/dev/null
   mcopy -i /tmp/p1.img /o/boot.scr ::boot.scr
   [ "$RELEASE" = 1 ] || mcopy -i /tmp/p1.img /o/golden.img ::symbian.img
-  truncate -s 8G /tmp/c.img; mkfs.vfat -F 32 -s 8 -n SYMBIAN_C /tmp/c.img >/dev/null   # FAT32, 4 KB clusters: the phone mounts it with EFAT32.FSY
+  truncate -s 8191M /tmp/c.img; mkfs.vfat -F 32 -s 8 -n SYMBIAN_C /tmp/c.img >/dev/null   # FAT32, 4 KB clusters: the phone mounts it with EFAT32.FSY
   cp /tmp/p1.img /o/p1.part; dd if=/tmp/c.img of=/o/c.head bs=1M count=32 status=none   # (8 GiB: two 8 MiB FATs + root)
   mdir -i /tmp/p1.img :: | grep -i "scr\|img"; fsck.vfat -n /tmp/c.img | tail -1
 '

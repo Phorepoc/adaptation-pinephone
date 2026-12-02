@@ -17,13 +17,16 @@ P1 = (4 * MIB, 60 * MIB)          # golden (slot A): FAT32 LBA, bootable
 # 2026-12-02 (user): every C: 8 GiB, each image its own 1 GiB. Slot B stays at 0x220000 (boot.cmd, both kernels'
 # slot writers, PhoneLab); 64..1088 MiB is left unused (the old 1 GiB C:).
 IMAGE_B = 1024 * MIB              # slot B's image area (the 32-bit KSlotBMax, the arm64 KA64SlotBEnd = A64SD_C_START)
-C64 = (1088 * MIB + IMAGE_B, 8192 * MIB)   # the arm64 image's own C: (raw, inside P2 after the image area; board.env
-                                           # arm64 A64SD_C_START 0x420000 / A64SD_C_SECTORS 0x1000000)
-SLOT_B = (1088 * MIB, IMAGE_B + C64[1])    # P2 = slot B (raw; 0x220000) -- KSlotBSector: image area + the arm64 C:
-C = (SLOT_B[0] + SLOT_B[1], 8192 * MIB)    # P3 = the 32-bit C: (FAT32 LBA, 0x0C), found through the MBR
+# Each C: is 8 GiB less 1 MiB: the 2010 NVMemory driver checks its size in 32 bits (sectors << 9), so a partition of
+# exactly 4 or 8 GiB reads as 0 and faults the kernel at boot (adaptation-a64 fix/sdblk-8g); 8191 MiB boots every kernel.
+C_SIZE = 8191 * MIB
+C64 = (1088 * MIB + IMAGE_B, C_SIZE)   # the arm64 image's own C: (raw, inside P2 after the image area; board.env
+                                       # arm64 A64SD_C_START 0x420000 / A64SD_C_SECTORS 0xFFF800)
+SLOT_B = (1088 * MIB, IMAGE_B + 8192 * MIB)   # (the arm64 C:'s last MiB stays unused)    # P2 = slot B (raw; 0x220000) -- KSlotBSector: image area + the arm64 C:
+C = (SLOT_B[0] + SLOT_B[1], C_SIZE)    # P3 = the 32-bit C: (FAT32 LBA, 0x0C), found through the MBR
 CTL = 6144                        # the A/B control sector (a64_glue.cpp KCtlSector, boot.cmd 0x1800)
-D = (C[0] + C[1], 0)              # P4 = D:/E: (size 0 = to the end of the card; the phone grows it)
-assert SLOT_B[0] == 0x220000 and C64[0] == 0x420000 and C64[1] == 0x1000000
+D = (C[0] + 8192 * MIB, 0)              # P4 = D:/E: (size 0 = to the end of the card; the phone grows it)
+assert SLOT_B[0] == 0x220000 and C64[0] == 0x420000 and C64[1] == 0xFFF800
 
 
 def entry(boot, ptype, start, size):
