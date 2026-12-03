@@ -1,6 +1,6 @@
 # board-arm64.lock -- the commits the 64-bit PinePhone image (board-arm64.conf) builds from (the caller, adaptation-pinephone, builds at its own commit)
 pdk 3e9c683f14f612d50b3023dc6966c486080c144b
-core 6a443370b7c722d30f2c35ad920d044baa698f02
+core 3766c0564a552311fe8f60ee42a247ed2aa58103
 adaptation-arm64 d6806053b28809666bc354eb9bd5494c5c0736e3
 kernel-lp64 b61619ca319c24e12af65d4b8517459d34804fae
 adaptation-a64 1e4998a41e7aa0c58ee2fc08d72f7f675bb48b79
