@@ -35,6 +35,8 @@ if [ -n "${P64_RELEASE:-}" ] && [ -z "${ROMFILES:-}" ]; then
   echo "[0/2] ROM file list (from $(basename "$P64_RELEASE"))"
   export ROMFILES="$PHOREPOC_BUILD/rom/romfiles64.bin"; mkdir -p "$(dirname "$ROMFILES")"
   A64="${PHOREPOC_ADAPTATION_A64:-$HERE/../adaptation-a64}"
+  # SoP64 (32-bit apps): its prepare recipe's ROM args (Z:\sop64\bin32), when it ran
+  SOP="$PHOREPOC_BUILD/sop64/rom.args"; [ -f "$SOP" ] && export P64_EXTRA_ARGS="${P64_EXTRA_ARGS:+$P64_EXTRA_ARGS:}$SOP"
   P64_ARCH=arm64 P64_BOARD=pinephone P64_NGA="${NGA:-1}" P64_PLUGINS="${P64_PLUGINS:-$(dirname "${P64_IMAGES:-.}")/plugins}" P64_IMAGES="${P64_IMAGES:?P64_IMAGES = the arm64 images}"   P64_CHECKOUTS="$PDK:$PHOREPOC_CORE:$HERE:$ARM64:$A64${PHOREPOC_KERNEL_LP64:+:$PHOREPOC_KERNEL_LP64}"     bash "$PDK/tools/p64romfiles.sh" "$ROMFILES"
 fi
 
