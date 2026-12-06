@@ -41,6 +41,8 @@ if [ -n "${P64_RELEASE:-}" ] && [ -z "${ROMFILES:-}" ]; then
 fi
 
 echo "[1/2] kernel ($KB)"
+# SoP64: the kernel half of translated 32-bit execution (its prepare recipe lists the sources), when it ran
+ADD="$PHOREPOC_BUILD/sop64/kernel.addons"; [ -f "$ADD" ] && export PHOREPOC_KERNEL_ADDONS="${PHOREPOC_KERNEL_ADDONS:+$PHOREPOC_KERNEL_ADDONS|}$(cat "$ADD")"
 PHOREPOC_ARM64_BOARD="$HERE/$KB" bash "$ARM64/recipes/kernel.sh"
 
 echo "[2/2] slot B image"
