@@ -11,12 +11,33 @@ set -eu
 # phe image release runs this on the host (CI: the bare runner); the build tools (compilers, xorriso, the ROM tools)
 # are in the toolchain image, so off a container the recipe runs itself there, with the workspace (the folder holding
 # the checkouts and the build tree) at the same path so every path here stays valid
+# the SD card ($ASSET-sdcard.img.xz, for balenaEtcher): the slot B image installed on a card, the 32-bit card's layout
+# and boot script (make_pinephone_sd.sh RELEASE=1, which needs docker: run on the host after the container part)
+sd_card() {
+  local conf="$(cd "$(dirname "$0")/.." && pwd)/board-arm64.conf" a bc="" o="$PHOREPOC_BUILD/pinephone-arm64/sd"
+  local asset; asset="$(sed -n 's/^ASSET=\([^ #]*\).*/\1/p' "$conf")"
+  for a in ${PHOREPOC_ADAPTATIONS//:/ } "${PHOREPOC_PDK:-.}/../adaptation-a64"; do
+    [ -f "$a/os/src/phorepoc-arm/a64/boot.cmd" ] && { bc="$a/os/src/phorepoc-arm/a64/boot.cmd"; break; }
+  done
+  [ -n "$bc" ] || { echo "release-arm64: no adaptation-a64 boot.cmd for the SD card" >&2; return 1; }
+  rm -rf "$o"; mkdir -p "$o"
+  xz -dc "$OUT/$asset-update.img.xz" > "$o/symbian.img"
+  local os; os="$(cd "$(dirname "$0")/../os" && pwd)"
+  (cd "$os" && py_=$(command -v python3 || command -v py) && "$py_" tools/phorepoc-arm/mkbootscr.py "$bc" "$o/boot.scr" "Phorepoc PinePhone" >/dev/null \
+    && O="$o" RELEASE=1 bash tools/phorepoc-arm/make_pinephone_sd.sh) || return 1
+  mv -f "$o/phorepoc-pinephone-sd.img" "$OUT/$asset-sdcard.img"
+  xz -T0 -6 -f "$OUT/$asset-sdcard.img"
+  [ -d "$o/uboot" ] && cp -f "$o"/uboot/u-boot-source-*.tar "$OUT/" 2>/dev/null || true
+  echo "release-arm64: $OUT/$asset-sdcard.img.xz"
+}
 if [ ! -f /.dockerenv ] && [ -n "${PHOREPOC_IMAGE:-}" ] && command -v docker >/dev/null; then
   W="$(cd "${PHOREPOC_PDK:?}/.." && pwd)"
   ENVS=(); while IFS= read -r v; do ENVS+=(-e "$v"); done < <(env | sed -n 's/^\(\(PHOREPOC\|P64\|X64\|A64\)_[A-Za-z0-9_]*\|OUT\|NGA\|BUILD_ENV\)=.*/\1/p')
   # a variant's KEY=VALUE pairs (BUILD_ENV: SSM_TEST=phebench ...) reach the ROM tools as they reach the components
   for kv in ${BUILD_ENV:-}; do ENVS+=(-e "$kv"); done
-  exec docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$W:$W" -w "$PWD" "${ENVS[@]}" "$PHOREPOC_IMAGE" bash "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" "$@"
+  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$W:$W" -w "$PWD" "${ENVS[@]}" "$PHOREPOC_IMAGE" bash "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" "$@"
+  sd_card
+  exit
 fi
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 CONF="$HERE/board-arm64.conf"
@@ -46,3 +67,5 @@ mkdir -p "$OUT"
 cp "$PHOREPOC_BUILD/pinephone-arm64/$ASSET-update.img" "$OUT/"
 # compressed like the 32-bit update image (release.sh); SHA256SUMS-arm64 covers the .xz
 xz -T0 -6 -f "$OUT/$ASSET-update.img"
+# (off docker, e.g. a local run in the toolchain container: the SD card needs make_pinephone_sd.sh's docker step)
+if [ ! -f /.dockerenv ] && command -v docker >/dev/null; then sd_card; else echo "release-arm64: no docker here: no SD card image"; fi
