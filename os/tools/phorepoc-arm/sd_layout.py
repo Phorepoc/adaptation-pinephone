@@ -38,7 +38,6 @@ def main():
     d = sys.argv[1]
     spl = open(os.path.join(d, "uboot", "u-boot-sunxi-with-spl.bin"), "rb").read()
     p1 = open(os.path.join(d, "p1.part"), "rb").read()
-    chead = open(os.path.join(d, "c.head"), "rb").read()
     assert len(p1) <= P1[1] * 512, "P1 image larger than its partition"
     assert 8192 + len(spl) <= 4096 * 512, "U-Boot would overlap the SD log at sector 4096"
     img = bytearray((P1[0] + P1[1]) * 512)          # the front of the card (MBR .. P1); the rest is placed by seek
@@ -58,7 +57,9 @@ def main():
         assert len(sb) <= IMAGE_B * 512, "image larger than slot B's image area"
         words = len(sb) // 4
         total = sum(struct.unpack_from("<%dI" % words, sb)) & 0xFFFFFFFF
-        img[CTL * 512:CTL * 512 + 16] = struct.pack("<IIII", 0x4C534850, 3, len(sb), total)
+        # + 'FRSH': a new card -- its first boot clears the 32-bit C:'s first sectors (boot.cmd), so ESTART formats
+        # a fresh C: (the image no longer carries C:'s FAT: it must stay below 5 GiB, see below)
+        img[CTL * 512:CTL * 512 + 20] = struct.pack("<IIIII", 0x4C534850, 3, len(sb), total, 0x48535246)
     out = os.path.join(d, "phorepoc-pinephone-sd.img")
     with open(out, "wb") as f:
         f.write(img)
@@ -69,9 +70,12 @@ def main():
         # there (the old E: began at this very sector) is mounted (ESTART formats an unreadable C:)
         f.seek(C64[0] * 512)
         f.write(bytes(8 << 20))
-        f.seek(C[0] * 512)
-        f.write(chead)
         size = f.tell()
+    # balenaEtcher decompresses a compressed image to a temporary file first only when it is under 5 GiB
+    # (etcher-sdk decompressThenFlash: imageSize < min(free / 2, 5 GiB)); a larger one is decoded while it is
+    # written, the path that dropped 2 MiB at 2 MiB of the 10.1 GiB v0.17.10 card (balena-io/etcher #4396, #4064).
+    # So the image ends after the arm64 C:'s blanking; C: (P3) and E: (P4) are formatted by the phone (ESTART).
+    assert size < 5 << 30, "card image %d MiB: balenaEtcher needs < 5 GiB" % (size >> 20)
     print(f"sd_layout: {out} ({size >> 20} MiB{', slot B = the installed image' if sb else ''}): P1 @{P1[0]} +{P1[1]}, P2 slot B @{SLOT_B[0]:#x} +{SLOT_B[1]} (arm64 C: @{C64[0]:#x} +{C64[1]:#x}), "
           f"P3 C: @{C[0]} +{C[1]}, P4 D: @{D[0]} (to the end of the card)")
 

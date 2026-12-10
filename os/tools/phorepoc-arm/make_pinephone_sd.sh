@@ -14,10 +14,10 @@
 #   P1    4 MiB, 60 MiB   FAT32, bootable: boot.scr + symbian.img = slot A, the golden image
 #   P2    1088 MiB, 9 GiB raw (type 0xDA): slot B -- its first 1 GiB = the image, written over USB by phlink
 #         (KSlotBSector = 0x220000, boot.cmd); the next 8 GiB = the arm64 image's own C: (raw, A64SD_C_START 0x420000)
-#   P3    10304 MiB, 8 GiB  FAT32 "C:" of the 32-bit images (pre-formatted here; EFAT32.FSY; found through the MBR)
+#   P3    10304 MiB, 8 GiB  FAT32 "C:" of the 32-bit images (formatted by the first boot; EFAT32.FSY; found through the MBR)
 #   P4    18496 MiB, rest  "E:" (FAT32 type, size 0 = to the end of the card: the first boot sizes it from the card and formats it)
 #   (64..1088 MiB is unused: the 1 GiB C: of the layout before 2026-12-02. Every C: is 8 GiB, each image has 1 GiB.)
-# The image holds only the front of the card (U-Boot .. C:'s FAT metadata), so flashing it stays quick.
+# The image holds only the front of the card (U-Boot .. slot B), under 5 GiB for balenaEtcher (sd_layout.py).
 # Output: .pinephone-build/phorepoc-pinephone-sd.img. The U-Boot binary is cached in .pinephone-build/uboot/.
 #
 # RELEASE=1 (the release workflow): the card a user writes. The image ($O/symbian.img) goes into slot B with the
@@ -59,16 +59,14 @@ MSYS_NO_PATHCONV=1 docker run --rm -e RELEASE="${RELEASE:-0}" -v "$OW:/o" debian
     mkdir -p /tmp/src && cd /tmp/src && apt-get source -qq --download-only "u-boot=$v" >/dev/null
     tar -cf "/o/uboot/u-boot-source-$v.tar" -C /tmp/src .
   fi
-  # P1 and C: as FAT32 file systems; the 8191 MiB C: file is sparse (not 8 GiB: sd_layout.py) and only its front (boot sector, FATs, root) goes
-  # into the card image
+  # P1 as a FAT32 file system (C: and E: are formatted by the first boot on the phone: the image stays < 5 GiB, sd_layout.py)
   truncate -s 60M /tmp/p1.img; mkfs.vfat -F 32 -n PHOREPOC /tmp/p1.img >/dev/null
   mcopy -i /tmp/p1.img /o/boot.scr ::boot.scr
   [ "$RELEASE" = 1 ] || mcopy -i /tmp/p1.img /o/golden.img ::symbian.img
-  truncate -s 8191M /tmp/c.img; mkfs.vfat -F 32 -s 8 -n SYMBIAN_C /tmp/c.img >/dev/null   # FAT32, 4 KB clusters: the phone mounts it with EFAT32.FSY
-  cp /tmp/p1.img /o/p1.part; dd if=/tmp/c.img of=/o/c.head bs=1M count=32 status=none   # (8 GiB: two 8 MiB FATs + root)
-  mdir -i /tmp/p1.img :: | grep -i "scr\|img"; fsck.vfat -n /tmp/c.img | tail -1
+  cp /tmp/p1.img /o/p1.part
+  mdir -i /tmp/p1.img :: | grep -i "scr\|img"
 '
 # the MBR + assembly on the host (sfdisk refuses partitions past the end of a 2 GiB-short image file)
 "$PY" tools/phorepoc-arm/sd_layout.py "$O" || exit 1
-rm -f "$O/p1.part" "$O/c.head" "$O/slotb.img"
+rm -f "$O/p1.part" "$O/slotb.img"
 echo "make_pinephone_sd: $O/phorepoc-pinephone-sd.img (U-Boot: $(cat "$O/uboot/VERSION"))"
