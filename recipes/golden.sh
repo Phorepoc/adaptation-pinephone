@@ -21,7 +21,10 @@ A="$PHOREPOC_BUILD/arm"; PDK="${PHOREPOC_PDK:?run it with phe image recipe golde
 python3 "$PDK/tools/emitter/build_estart_exe.py" "$A/device/estart.exe" > "$OUT/golden-estart.log" 2>&1 \
   || { echo "build_estart_exe failed:"; tail -5 "$OUT/golden-estart.log"; exit 1; }
 ln -sf "$A/device/estart.exe" "$V/emitter/estart.exe"
-for f in elocal.fsy ewsrv.exe edisp.dll ekdata.dll econs.dll eshell.exe elocl_lan.001 elocl_reg.826 elocl_col.001 phfs.exe efat32.fsy ektran.dll domaincli.dll; do
+# the recovery terminals (PhoneLab's Terminal panel reaches phettyd through phfs): phettyd + pheshell, and zsh with
+# the Open C stack and everything it imports (the ROM prelink names a missing import; the list is that closure)
+export GOLDEN_EXTRA="phettyd.exe pheshell.exe centralrepository.dll zsh.exe libc.dll backend.dll libm.dll libdl.dll libpthread.dll charconv.dll esock.dll tzclient.dll commdb.dll c32.dll bluetooth.dll insock.dll rpipe.dll ecom.dll c32root.dll commsfw.dll netmeta.dll esockmessagesimpl.dll esock_api_ext.dll estor.dll commsdat.dll shimnotifiercli.dll btdevice.dll eirclient.dll hciserverclient.dll ecompatchdata.dll nodemessages.dll virtualconstructors.dll responsemsg.dll netinterfaces.dll esocksvr.dll dial.dll mbufmgr.dll netsm.dll meshmachine.dll factories.dll serverden.dll commsbufs.dll"
+for f in elocal.fsy ewsrv.exe edisp.dll ekdata.dll econs.dll eshell.exe elocl_lan.001 elocl_reg.826 elocl_col.001 phfs.exe efat32.fsy ektran.dll domaincli.dll $GOLDEN_EXTRA; do
   [ -f "$A/img/$f" ] || { echo "no $A/img/$f: build the ARM components first" >&2; exit 1; }
   ln -sf "$A/img/$f" "$V/emitter/$f"
 done
