@@ -21,7 +21,7 @@ A="$PHOREPOC_BUILD/arm"; PDK="${PHOREPOC_PDK:?run it with phe image recipe golde
 python3 "$PDK/tools/emitter/build_estart_exe.py" "$A/device/estart.exe" > "$OUT/golden-estart.log" 2>&1 \
   || { echo "build_estart_exe failed:"; tail -5 "$OUT/golden-estart.log"; exit 1; }
 ln -sf "$A/device/estart.exe" "$V/emitter/estart.exe"
-for f in elocal.fsy ewsrv.exe edisp.dll ekdata.dll econs.dll eshell.exe elocl_lan.001 elocl_reg.826 elocl_col.001 phfs.exe ektran.dll domaincli.dll; do
+for f in elocal.fsy ewsrv.exe edisp.dll ekdata.dll econs.dll eshell.exe elocl_lan.001 elocl_reg.826 elocl_col.001 phfs.exe efat32.fsy ektran.dll domaincli.dll; do
   [ -f "$A/img/$f" ] || { echo "no $A/img/$f: build the ARM components first" >&2; exit 1; }
   ln -sf "$A/img/$f" "$V/emitter/$f"
 done
