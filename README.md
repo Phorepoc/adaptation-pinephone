@@ -47,6 +47,19 @@ xz -d phorepoc-pinephone-update.img.xz
 phe device push phorepoc-pinephone-update.img -w "Idle: ready"
 ```
 
+### If the phone does not boot
+
+Every boot leaves logs on the card's small FAT partition (the one a PC shows when the card is plugged in):
+`phorepoc-boot.txt` (the boot script's own steps) and `phorepoc-log-a.txt` / `phorepoc-log-b.txt` (the kernel's log of
+the previous boot of each slot). The two log files are raw copies, not plain text; turn them into readable files with
+[`decode_boot_logs.py`](os/tools/phorepoc-arm/decode_boot_logs.py) (Python 3, nothing else needed):
+
+```sh
+python decode_boot_logs.py E:\     # the card's FAT partition (on Linux / macOS: its mount point)
+```
+
+It writes a `.decoded.txt` next to each file. Attach those to the issue.
+
 ## What works
 
 - **The interface.** The home screen, the menu and the built-in apps, with their transition effects, composed on the
