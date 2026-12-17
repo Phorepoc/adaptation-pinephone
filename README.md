@@ -29,29 +29,30 @@
 
 ## Try it
 
-1. Download `phorepoc-pinephone-user-sdcard.img.gz` from the [latest release](https://github.com/Phorepoc/adaptation-pinephone/releases/latest) (64-bit system: `phorepoc-pinephone-arm64-armv8.0a-user-sdcard.img.gz`).
-2. Flash it to a microSD card of 16 GB or more with [Raspberry Pi Imager](https://www.raspberrypi.com/software/) ("Use custom"), [Rufus](https://rufus.ie) (Windows) or [balenaEtcher](https://etcher.balena.io). If balenaEtcher stops partway, unpack the file first (7-Zip, or `gzip -d`) and flash the `.img`.
-3. Optional: before the first boot, edit [`phorepoc.ini`](os/tools/phorepoc-arm/phorepoc.ini) on the card's first partition to set the size of C: or leave E: unused. It is read once, on the first boot; the release notes explain the settings.
-4. Put the card in the phone and switch it on.
+1. Download `phorepoc-pinephone-user-sdcard.img.gz` from the [latest release](https://github.com/Phorepoc/adaptation-pinephone/releases/latest). For the 64-bit version, download `phorepoc-pinephone-arm64-armv8.0a-user-sdcard.img.gz` instead.
+2. Write it to a microSD card of 16 GB or more with [Raspberry Pi Imager](https://www.raspberrypi.com/software/) (choose "Use custom"), [Rufus](https://rufus.ie) or [balenaEtcher](https://etcher.balena.io). If balenaEtcher stops partway through, unpack the file first with 7-Zip or `gzip -d`, then write the `.img` file.
+3. Put the card in the phone and switch it on.
 
-Phorepoc OS runs from the card. Take the card out and the phone boots its own system again.
+To go back to the phone's own system, take the card out.
 
-The `-dev-sdcard` images are development cards (32 GB or more): a fallback system plus a test slot that an image pushed over USB boots from once. To update one, unpack the release's `phorepoc-pinephone-update.img.gz` and push it with the [pdk](https://github.com/Phorepoc/pdk):
+To change the size of the C: drive, edit [`phorepoc.ini`](os/tools/phorepoc-arm/phorepoc.ini) on the card before its first start. The [release notes](https://github.com/Phorepoc/adaptation-pinephone/releases/latest) explain the settings.
+
+The `-dev-sdcard` files are for development and need a 32 GB card. To update a development card, unpack the release's `phorepoc-pinephone-update.img.gz` and push it over USB with the [pdk](https://github.com/Phorepoc/pdk):
 
 ```sh
 gzip -d phorepoc-pinephone-update.img.gz
 phe device push phorepoc-pinephone-update.img -w "Idle: ready"
 ```
 
-### If the phone does not boot
+### If the phone does not start
 
-Every boot leaves logs on the card's first partition (the one a PC shows): `phorepoc-boot.txt` (the boot script's steps) and `phorepoc-log-a.txt` / `phorepoc-log-b.txt` (the kernel's log of the previous boot). The two log files are raw copies; turn them into text with [`decode_boot_logs.py`](os/tools/phorepoc-arm/decode_boot_logs.py) (Python 3, nothing else needed):
+The card's small `PHOREPOC` partition keeps logs of the last start: `phorepoc-boot.txt`, `phorepoc-log-a.txt` and `phorepoc-log-b.txt`. The last two are binary. Convert them to text with [`decode_boot_logs.py`](os/tools/phorepoc-arm/decode_boot_logs.py), which needs only Python 3:
 
 ```sh
-python decode_boot_logs.py E:\     # the card's first partition (on Linux / macOS: its mount point)
+python decode_boot_logs.py E:\
 ```
 
-It writes a `.decoded.txt` next to each file. Attach those to an [issue](https://github.com/Phorepoc/adaptation-pinephone/issues).
+Replace `E:\` with wherever the partition is mounted. The script writes a `.decoded.txt` file next to each log. Attach them to a [new issue](https://github.com/Phorepoc/adaptation-pinephone/issues/new).
 
 ## What works
 

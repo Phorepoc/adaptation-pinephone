@@ -1,25 +1,29 @@
-## Which file to flash
+## Which file do I need?
 
-| File | What it is | Card |
+Most people want **`phorepoc-pinephone-user-sdcard.img.gz`**. Flash it to a microSD card of 16 GB or more, put the card in the phone and switch it on.
+
+| File | Use it for | Card size |
 |---|---|---|
-| `phorepoc-pinephone-user-sdcard.img.gz` | **The card to flash.** Phorepoc OS (32-bit), a recovery system, one C: drive and E: on the rest of the card. | 16 GB or more |
-| `phorepoc-pinephone-arm64-armv8.0a-user-sdcard.img.gz` | The same with the 64-bit system (no recovery system yet). Added to the release when its build finishes. | 16 GB or more |
-| `phorepoc-pinephone-dev-sdcard.img.gz` | A development card: a fallback system plus a test slot that images pushed over USB boot from. | 32 GB or more |
-| `phorepoc-pinephone-arm64-armv8.0a-dev-sdcard.img.gz` | The development card with the 64-bit system. | 32 GB or more |
-| `phorepoc-pinephone-update.img.gz` | The 32-bit system image alone, to push to a development card over USB. | |
-| `phorepoc-pinephone-arm64-armv8.0a-update.img.gz` | The 64-bit system image alone, to push to a development card over USB. | |
+| `phorepoc-pinephone-user-sdcard.img.gz` | Running Phorepoc OS (32-bit). Includes a recovery system. | 16 GB or more |
+| `phorepoc-pinephone-arm64-armv8.0a-user-sdcard.img.gz` | Running the 64-bit version. It has no recovery system yet. | 16 GB or more |
+| `phorepoc-pinephone-dev-sdcard.img.gz` | Development and testing (32-bit). | 32 GB or more |
+| `phorepoc-pinephone-arm64-armv8.0a-dev-sdcard.img.gz` | Development and testing (64-bit). | 32 GB or more |
+| `phorepoc-pinephone-update.img.gz` | Updating a 32-bit development card over USB. | — |
+| `phorepoc-pinephone-arm64-armv8.0a-update.img.gz` | Updating a 64-bit development card over USB. | — |
+
+The 64-bit files are added to this page a little after the 32-bit ones, once their build has finished.
 
 ## Installing
 
-1. Flash the `-user-sdcard` file to a microSD card with [Raspberry Pi Imager](https://www.raspberrypi.com/software/) ("Use custom"), [Rufus](https://rufus.ie) (Windows) or [balenaEtcher](https://etcher.balena.io). If balenaEtcher stops partway, unpack the file first (7-Zip, or `gzip -d`) and flash the `.img`.
-2. Optional, before the first boot: edit `phorepoc.ini` on the card (below).
-3. Put the card in the phone and switch it on. The first boot sets up C: and E:, so it takes a little longer.
+1. Write the file to a microSD card with [Raspberry Pi Imager](https://www.raspberrypi.com/software/) (choose "Use custom"), [Rufus](https://rufus.ie) or [balenaEtcher](https://etcher.balena.io). If balenaEtcher stops partway through, unpack the file first with 7-Zip or `gzip -d`, then write the `.img` file.
+2. If you want to change the size of the C: drive, edit `phorepoc.ini` on the card now (see below).
+3. Put the card in the phone and switch it on. The first start takes a little longer while the drives are set up.
 
-Take the card out and the phone boots its own system again.
+To go back to the phone's own system, take the card out.
 
-## phorepoc.ini
+## Changing the drive sizes
 
-The card's first partition (label `PHOREPOC`, the one a PC shows) holds [`phorepoc.ini`](https://github.com/Phorepoc/adaptation-pinephone/blob/main/os/tools/phorepoc-arm/phorepoc.ini). Phorepoc OS reads it once, on the card's first boot; later changes have no effect. Every line starts with `#`, so the defaults apply until a `#` is removed:
+When the card is in a computer, its small `PHOREPOC` partition contains [`phorepoc.ini`](https://github.com/Phorepoc/adaptation-pinephone/blob/main/os/tools/phorepoc-arm/phorepoc.ini):
 
 ```ini
 # Phorepoc: read ONCE, on the card's first boot
@@ -29,22 +33,24 @@ The card's first partition (label `PHOREPOC`, the one a PC shows) holds [`phorep
 #e=rest
 ```
 
-- `c_size_mib`: the size of C: (apps and data), in MiB. It is limited to what the card holds.
-- `e`: `rest` gives the rest of the card to E: (mass memory); `none` leaves it unused.
+To change a setting, remove the `#` at the start of its line and edit the value:
 
-Development cards ignore the file.
+- `c_size_mib` sets the size of the C: drive, where apps and their data live. The default is about 8 GB.
+- `e=rest` gives the rest of the card to the E: drive for your files. `e=none` leaves that space unused.
+
+The file is only read the first time the card starts, so make your changes before then. Development cards ignore it.
 
 ## Updating a development card
 
-With the phone on USB and the [pdk](https://github.com/Phorepoc/pdk)'s PhoneLab service running:
+Connect the phone over USB, start the PhoneLab service from the [pdk](https://github.com/Phorepoc/pdk), then run:
 
 ```sh
 gzip -d phorepoc-pinephone-update.img.gz
 phe device push phorepoc-pinephone-update.img -w "Idle: ready"
 ```
 
-The image boots once from the test slot. If that boot fails, the phone is back on the fallback system at the next restart.
+The new image starts once as a test. If it fails, the phone goes back to the previous system on the next restart.
 
-## If the phone does not boot
+## If the phone does not start
 
-Every boot leaves logs on the card's first partition: `phorepoc-boot.txt`, `phorepoc-log-a.txt` and `phorepoc-log-b.txt`. Turn the two log files into text with [`decode_boot_logs.py`](https://github.com/Phorepoc/adaptation-pinephone/blob/main/os/tools/phorepoc-arm/decode_boot_logs.py) and attach the results to an [issue](https://github.com/Phorepoc/adaptation-pinephone/issues).
+The card's `PHOREPOC` partition keeps logs of the last start: `phorepoc-boot.txt`, `phorepoc-log-a.txt` and `phorepoc-log-b.txt`. Convert the last two to text with [`decode_boot_logs.py`](https://github.com/Phorepoc/adaptation-pinephone/blob/main/os/tools/phorepoc-arm/decode_boot_logs.py), then attach all three to a [new issue](https://github.com/Phorepoc/adaptation-pinephone/issues/new).
