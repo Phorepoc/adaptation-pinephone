@@ -41,6 +41,9 @@ else
 fi
 mkdir -p "$O/uboot"
 OW=$(cd "$O" && (pwd -W 2>/dev/null || pwd))      # the output folder as docker sees it (any path)
+# a production card carries phorepoc.ini on P1 (the first-boot settings, read once by boot.cmd + the kernel; a commented
+# template = the defaults); a dev card has none
+if [ "${PHOREPOC_CARD_LAYOUT:-dev}" = production ]; then cp -f "$(dirname "$0")/phorepoc.ini" "$O/phorepoc.ini"; else rm -f "$O/phorepoc.ini"; fi
 MSYS_NO_PATHCONV=1 docker run --rm -e RELEASE="${RELEASE:-0}" -v "$OW:/o" debian:trixie bash -c '
   set -e
   export DEBIAN_FRONTEND=noninteractive
@@ -63,6 +66,7 @@ MSYS_NO_PATHCONV=1 docker run --rm -e RELEASE="${RELEASE:-0}" -v "$OW:/o" debian
   truncate -s 60M /tmp/p1.img; mkfs.vfat -F 32 -n PHOREPOC /tmp/p1.img >/dev/null
   mcopy -i /tmp/p1.img /o/boot.scr ::boot.scr
   [ "$RELEASE" = 1 ] || mcopy -i /tmp/p1.img /o/golden.img ::symbian.img
+  [ -f /o/phorepoc.ini ] && mcopy -i /tmp/p1.img /o/phorepoc.ini ::phorepoc.ini
   cp /tmp/p1.img /o/p1.part
   mdir -i /tmp/p1.img :: | grep -i "scr\|img"
 '
