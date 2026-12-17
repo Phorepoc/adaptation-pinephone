@@ -31,19 +31,23 @@ and its apps to a phone with a modern chip, drawn by the phone's GPU.
 
 ## Try it
 
-1. Download `phorepoc-pinephone-sdcard.img.xz` from the
+1. Download `phorepoc-pinephone-sdcard.img.gz` from the
    [latest release](https://github.com/Phorepoc/adaptation-pinephone/releases/latest).
-2. Flash it to a microSD card with [balenaEtcher](https://etcher.balena.io).
+2. Flash it to a microSD card of 32 GB or more.
+   Any card writer works: [Raspberry Pi Imager](https://www.raspberrypi.com/software/) ("Use custom"),
+   [Rufus](https://rufus.ie) (Windows) or [balenaEtcher](https://etcher.balena.io). Note: balenaEtcher failed partway
+   on some computers with the earlier `.img.xz` images; if it fails with this `.img.gz`, unpack it first (7-Zip, or
+   `gzip -d` / `gunzip`) and flash the `.img`.
 3. Put the card in and switch the phone on.
 
 Phorepoc OS runs from the card. Take the card out and the phone boots its own system again.
 
 These are development images for now. Besides Phorepoc OS, the card holds a small fallback system (the golden image): if a
 newer image fails to boot, the phone falls back to it. To update a card, push the release's
-`phorepoc-pinephone-update.img.xz` with the [pdk](https://github.com/Phorepoc/pdk), after unpacking it:
+`phorepoc-pinephone-update.img.gz` with the [pdk](https://github.com/Phorepoc/pdk), after unpacking it:
 
 ```sh
-xz -d phorepoc-pinephone-update.img.xz
+gzip -d phorepoc-pinephone-update.img.gz
 phe device push phorepoc-pinephone-update.img -w "Idle: ready"
 ```
 

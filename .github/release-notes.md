@@ -2,7 +2,11 @@ These are development images: a card that always has a safe fallback, and an ima
 
 ## A new card
 
-1. Flash `phorepoc-pinephone-sdcard.img.xz` to a microSD card with [balenaEtcher](https://etcher.balena.io).
+1. Flash `phorepoc-pinephone-sdcard.img.gz` to a microSD card of 32 GB or more.
+   Any card writer works: [Raspberry Pi Imager](https://www.raspberrypi.com/software/) ("Use custom"),
+   [Rufus](https://rufus.ie) (Windows) or [balenaEtcher](https://etcher.balena.io). Note: balenaEtcher failed partway
+   on some computers with the earlier `.img.xz` images; if it fails with this `.img.gz`, unpack it first (7-Zip, or
+   `gzip -d` / `gunzip`) and flash the `.img`.
 2. Put the card in and switch the phone on.
 
 The card boots Phorepoc. It also holds a small fallback system (the golden image): if a pushed image fails to boot, the
@@ -13,7 +17,7 @@ phone falls back to it, and you can push again from there. Take the card out and
 With the phone on USB and the [pdk](https://github.com/Phorepoc/pdk)'s PhoneLab service running:
 
 ```sh
-xz -d phorepoc-pinephone-update.img.xz
+gzip -d phorepoc-pinephone-update.img.gz
 phe device push phorepoc-pinephone-update.img -w "Idle: ready"
 ```
 
