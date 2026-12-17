@@ -77,6 +77,10 @@ def main():
         # + 'FRSH': a new card -- its first boot clears the 32-bit C:'s first sectors (boot.cmd), so ESTART formats
         # a fresh C: (the image no longer carries C:'s FAT: it must stay below 5 GiB, see below)
         img[CTL * 512:CTL * 512 + 20] = struct.pack("<IIIII", 0x4C534850, 3, len(sb), total, 0x48535246)
+        # + 'PHAB' (a production card: the A/B record boot.cmd and the update agent use; adaptation-a64 boot.cmd):
+        # active slot B (the installed image), no trial, slot A empty -- the first OTA update writes A
+        if release:
+            img[CTL * 512 + 0x20:CTL * 512 + 0x40] = struct.pack("<8I", 0x42414850, 0x42, 0, 0, 0, 0, len(sb), total)
     out = os.path.join(d, "phorepoc-pinephone-sd.img")
     with open(out, "wb") as f:
         f.write(img)
