@@ -11,7 +11,7 @@ set -eu
 # phe image release runs this on the host (CI: the bare runner); the build tools (compilers, xorriso, the ROM tools)
 # are in the toolchain image, so off a container the recipe runs itself there, with the workspace (the folder holding
 # the checkouts and the build tree) at the same path so every path here stays valid
-# the SD card ($ASSET-sdcard.img.gz, any card writer): the slot B image installed on a card, the 32-bit card's layout
+# the SD cards ($ASSET-user-sdcard.img.gz / $ASSET-dev-sdcard.img.gz, any card writer): the slot B image installed on a card, the 32-bit card's layout
 # and boot script (make_pinephone_sd.sh RELEASE=1, which needs docker: run on the host after the container part)
 sd_card() {
   local conf="$(cd "$(dirname "$0")/.." && pwd)/board-arm64.conf" a bc="" o="$PHOREPOC_BUILD/pinephone-arm64/sd"
@@ -23,12 +23,16 @@ sd_card() {
   rm -rf "$o"; mkdir -p "$o"
   gzip -dc "$OUT/$asset-update.img.gz" > "$o/symbian.img"
   local os; os="$(cd "$(dirname "$0")/../os" && pwd)"
-  (cd "$os" && py_=$(command -v python3 || command -v py) && "$py_" tools/phorepoc-arm/mkbootscr.py "$bc" "$o/boot.scr" "Phorepoc PinePhone" >/dev/null \
-    && O="$o" RELEASE=1 bash tools/phorepoc-arm/make_pinephone_sd.sh) || return 1
-  mv -f "$o/phorepoc-pinephone-sd.img" "$OUT/$asset-sdcard.img"
-  gzip -6 -n -f "$OUT/$asset-sdcard.img"
+  (cd "$os" && py_=$(command -v python3 || command -v py) && "$py_" tools/phorepoc-arm/mkbootscr.py "$bc" "$o/boot.scr" "Phorepoc PinePhone" >/dev/null) || return 1
+  # two cards: -user = the production layout (one C:, ~10.1 GiB minimum), -dev = the dev layout (sd_layout.py)
+  local layout
+  for layout in production:user dev:dev; do
+    (cd "$os" && O="$o" RELEASE=1 PHOREPOC_CARD_LAYOUT="${layout%%:*}" bash tools/phorepoc-arm/make_pinephone_sd.sh) || return 1
+    mv -f "$o/phorepoc-pinephone-sd.img" "$OUT/$asset-${layout#*:}-sdcard.img"
+    gzip -6 -n -f "$OUT/$asset-${layout#*:}-sdcard.img"
+  done
   [ -d "$o/uboot" ] && cp -f "$o"/uboot/u-boot-source-*.tar "$OUT/" 2>/dev/null || true
-  echo "release-arm64: $OUT/$asset-sdcard.img.gz"
+  echo "release-arm64: $OUT/$asset-user-sdcard.img.gz $OUT/$asset-dev-sdcard.img.gz"
 }
 if [ ! -f /.dockerenv ] && [ -n "${PHOREPOC_IMAGE:-}" ] && command -v docker >/dev/null; then
   W="$(cd "${PHOREPOC_PDK:?}/.." && pwd)"
