@@ -1,7 +1,7 @@
 # repository commit -- what the pinephone release is built from (pdk tools/board_lock.sh)
-pdk bcd83ee73ba3f382c168a5e95ae50c149bcac7c4
+pdk 0f90f3e6a488bc68231307df7e085487d9d34386
 core 842823e37f6f79b845677561f9102e80bbf1c388
-adaptation-a64 c83efbbac5be4375a79af095e32ba7e288b32ae3
+adaptation-a64 5d0a2f56acb513fb610fc50713e13315cffe7ced
 mesa-symbian 0635179f241aad4fcc21acbca6944630a41f5872
 tls 247211ef51857f4bce16a57354bd5e98a996e1b5
 webengine 468d1d5f4ec057ea8b2f038b890f9a7761ec08f0
