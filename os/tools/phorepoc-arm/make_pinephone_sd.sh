@@ -60,7 +60,8 @@ MSYS_NO_PATHCONV=1 docker run --rm -e RELEASE="${RELEASE:-0}" -v "$OW:/o" debian
     # the source of exactly the binary above (u-boot-sunxi is built from the u-boot source package)
     v=$(sed -n "s/^u-boot-sunxi_\(.*\)_arm64\.deb$/\1/p" /o/uboot/VERSION)
     mkdir -p /tmp/src && cd /tmp/src && apt-get source -qq --download-only "u-boot=$v" >/dev/null
-    tar -cf "/o/uboot/u-boot-source-$v.tar" -C /tmp/src .
+    # the same bytes on every run: the 32-bit and the arm64 release job both upload this file, and the checksum list has one line for it
+    tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -cf "/o/uboot/u-boot-source-$v.tar" -C /tmp/src .
   fi
   # P1 as a FAT32 file system (C: and E: are formatted by the first boot on the phone: the image stays < 5 GiB, sd_layout.py)
   truncate -s 60M /tmp/p1.img; mkfs.vfat -F 32 -n PHOREPOC /tmp/p1.img >/dev/null
