@@ -25,6 +25,7 @@
 // (before wlancdbcols.h: its KWlanWpaPskLength macro breaks the constant of that name in the engine headers)
 #include <wlanmgmtclient.h>
 #include <wlanscaninfo.h>
+#include <wlanerrorcodes.h>
 #include "rwlmserver.h"
 #include <wlancdbcols.h>
 #include <btengsettings.h>
@@ -471,19 +472,30 @@ static void RunL()
 	User::LeaveIfError(ss.Connect());
 	CleanupClosePushL(ss);
 	RConnection conn;
-	User::LeaveIfError(conn.Open(ss));
 	CleanupClosePushL(conn);
 	TCommDbConnPref pref;
 	pref.SetIapId(iap);
 	pref.SetDialogPreference(ECommDbDialogPrefDoNotPrompt);
-	TRequestStatus st;
-	RDebug::Printf("[wlanjoin] RConnection::Start(iap %u)...", iap);
-	conn.Start(pref, st);
-	TInt r = Await(st, "RConnection::Start");
-	if (r != KErrNone)
+	// The engine scans five times in 15 s, then gives up. In a busy stretch of the 2.4 GHz band, up to a minute long, no scan
+	// hears the network, and the phone stayed without a connection until something else asked for one: try again.
+	static const TInt KPauses[] = { 5, 15, 30, 60, 60 };	// seconds before the next try
+	const TInt pauses = sizeof(KPauses) / sizeof(KPauses[0]);
+	TInt r = KErrNone;
+	for (TInt i = 0; ; ++i)
 		{
-		if (r == KErrTimedOut) conn.Stop();
-		User::Leave(r);
+		User::LeaveIfError(conn.Open(ss));
+		TRequestStatus st;
+		RDebug::Printf("[wlanjoin] RConnection::Start(iap %u), try %d...", iap, i + 1);
+		conn.Start(pref, st);
+		r = Await(st, "RConnection::Start");
+		if (r == KErrNone)
+			break;
+		if (r == KErrTimedOut)
+			conn.Stop();
+		if (i == pauses || r != KErrWlanNetworkNotFound)
+			User::Leave(r);
+		conn.Close();
+		User::After(KPauses[i] * 1000000);
 		}
 	TRAPD(fe, FetchL(ss, conn));
 	RDebug::Printf("[wlanjoin] fetch: %d", fe);
