@@ -33,7 +33,7 @@ jobs:
           pdk=$(sed 's/#.*//' board.lock | awk '$1 == "pdk" { print $2 }')
           echo "$pdk" | grep -q -x -E '[0-9a-f]{40}' || { echo "::error::board.lock: no full commit hash for pdk"; exit 1; }
           for f in next_version.sh commit_lint.sh; do
-            curl -fsSL -o "/tmp/$f" "https://raw.githubusercontent.com/${{ github.repository_owner }}/pdk/$pdk/tools/ci/$f"
+            curl -fsSL --retry 5 --retry-all-errors -o "/tmp/$f" "https://raw.githubusercontent.com/${{ github.repository_owner }}/pdk/$pdk/tools/ci/$f"
           done
       - name: Conventional Commit subjects
         if: github.event_name == 'push'
