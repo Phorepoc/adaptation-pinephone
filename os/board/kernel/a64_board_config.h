@@ -40,6 +40,10 @@
 #define A64_TOUCH_SDA_PORT 7
 #define A64_TOUCH_SDA_PIN 1
 #define A64_TOUCH_PIN_FUNC 2
+#define A64_TOUCH_INT_PORT 7			// PH4: the chip's interrupt line, held low during its reset (selects the address 0x5D)
+#define A64_TOUCH_INT_PIN 4
+#define A64_TOUCH_RST_PORT 7			// PH11: its reset, active low
+#define A64_TOUCH_RST_PIN 11
 
 // The modem (Quectel EG25-G): its pins come with the driver (modem-eg25/port/pinephone_modem_pins.h, from Apache NuttX).
 
