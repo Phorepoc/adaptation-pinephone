@@ -366,46 +366,23 @@ static void FetchL(RSocketServ& aSs, RConnection& aConn)
 	CleanupStack::PopAndDestroy(2);		// sock, hr
 	}
 
-static TBool PhwebtestRan;
-// the WebKit page test (phwebtest.exe, the ARM browser; "phwebtest: ..." lines), when the ROM carries it: over the joined
-// connection, or with no network (`--offline`: straight to its built-in page) when the join failed -- a fetch with no
-// connection never ends (curl's threaded resolver blocks in the implicit RConnection start, curl_easy_cleanup joins it)
-static void RunPhwebtest(TBool aOffline)
+// cmsetup puts the WLAN access points into the "Internet" destination and drops the LAN (Ethernet) members the ROM's x86-built
+// CommsDat carries (no Ethernet driver here: a connect otherwise ends in "Connection failed" / "unavailable"). At every start and
+// before anything else: it is needed on every phone, whatever its networks are called and before a first one is set up.
+static void RunCmsetup()
 	{
-	if (PhwebtestRan)
-		return;
-	PhwebtestRan = ETrue;
-	RFs fs;
-	if (fs.Connect() == KErrNone)
+	RProcess cms;
+	TInt cr = cms.Create(_L("cmsetup.exe"), KNullDesC);
+	if (cr == KErrNone)
 		{
-		fs.MkDirAll(_L("C:\\data\\"));
-		RFile f;
-		if (f.Replace(fs, _L("C:\\data\\phweb_iap.txt"), EFileWrite) == KErrNone)
-			{
-			f.Write(_L8("ASUS\n"));
-			f.Close();
-			}
-		fs.Close();
+		TRequestStatus cs;
+		cms.Logon(cs);
+		cms.Resume();
+		User::WaitForRequest(cs);
+		cr = cs.Int();
+		cms.Close();
 		}
-	RProcess p;
-	TInt pr = p.Create(_L("phwebtest.exe"), aOffline ? TPtrC(_L("--offline")) : TPtrC());
-	RDebug::Printf("[wlanjoin] phwebtest.exe: create %d", pr);
-	if (pr == KErrNone)
-		{
-		TRequestStatus ps;
-		p.Logon(ps);
-		p.Resume();
-		RTimer t;
-		t.CreateLocal();
-		TRequestStatus ts;
-		t.After(ts, 600000000);
-		User::WaitForRequest(ps, ts);
-		if (ps == KRequestPending) { p.Kill(KErrTimedOut); User::WaitForRequest(ps); }
-		else { t.Cancel(); User::WaitForRequest(ts); }
-		RDebug::Printf("[wlanjoin] phwebtest.exe: exit %d (type %d)", ps.Int(), p.ExitType());
-		t.Close();
-		p.Close();
-		}
+	RDebug::Printf("PH: [wlanjoin] cmsetup: %d", cr);
 	}
 
 static void RunL()
@@ -442,23 +419,6 @@ static void RunL()
 	RDebug::Printf("[wlanjoin] CommsDat: IAP \"ASUS\" = %u", iap);
 	if (!iap)
 		User::Leave(KErrNotFound);
-	// the WLAN IAP exists: cmsetup puts it into the "Internet" destination and drops the LAN (Ethernet) members the ROM's
-	// x86-built CommsDat carries (enet.ldd is absent: every MPM connect otherwise pops "Connection failed" / "unavailable").
-	// Here, not only in phebrlaunch: this is the default SSM test, the browser is opened from the app grid (boot 878).
-		{
-		RProcess cms;
-		TInt cr = cms.Create(_L("cmsetup.exe"), KNullDesC);
-		if (cr == KErrNone)
-			{
-			TRequestStatus cs;
-			cms.Logon(cs);
-			cms.Resume();
-			User::WaitForRequest(cs);
-			cr = cs.Int();
-			cms.Close();
-			}
-		RDebug::Printf("PH: [wlanjoin] cmsetup: %d", cr);
-		}
 	{
 	TWlanBssid pref;
 	if (ReadPreferredBssid(pref))
@@ -583,7 +543,6 @@ static void RunL()
 		p.Close();
 		}
 	}
-	RunPhwebtest(EFalse);
 	RDebug::Printf("[wlanjoin] holding the connection %d s", KHoldSeconds);
 	User::After(KHoldSeconds * 1000000);
 	// Close, not Stop: Stop tears the interface down under every other client (the browser engines' RConnection, Open C's
@@ -599,10 +558,9 @@ GLDEF_C TInt E32Main()
 	{
 	CTrapCleanup* tc = CTrapCleanup::New();
 	RDebug::Printf("[wlanjoin] start");
+	RunCmsetup();
 	TRAPD(err, RunL());
 	RDebug::Printf("[wlanjoin] done err=%d", err);
-	if (err != KErrNone)
-		RunPhwebtest(ETrue);
 	// the connection dialogs (WLAN key queries...) cancel themselves while either says "locked"
 	// (ConnectionDialogsNotifBase.cpp ScreenSaverOn/AutolockOn; boot 314: autolock 0 = no lockapp)
 	{
