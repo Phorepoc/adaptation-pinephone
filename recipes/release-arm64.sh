@@ -51,7 +51,7 @@ ASSET="$(conf ASSET)"; TAG="$(conf RELEASE32)"; SUM="$(conf RELEASE32_SHA256)"
 # that release's own update image, checked against the release's SHA256SUMS. A variant build uses the pinned RELEASE32.
 if [ -z "${P64_RELEASE:-}" ] && [ -n "${PHOREPOC_IMAGE_VERSION:-}" ]; then
   url="https://github.com/Phorepoc/adaptation-pinephone/releases/download/$PHOREPOC_IMAGE_VERSION"
-  sums="$(curl -fsSL "$url/SHA256SUMS")" || { echo "release-arm64: no 32-bit release $PHOREPOC_IMAGE_VERSION (release.yml publishes it first)" >&2; exit 1; }
+  sums="$(curl -fsSL --retry 5 --retry-all-errors "$url/SHA256SUMS")" || { echo "release-arm64: no 32-bit release $PHOREPOC_IMAGE_VERSION (release.yml publishes it first)" >&2; exit 1; }
   TAG="$PHOREPOC_IMAGE_VERSION"; SUM="$(echo "$sums" | awk '$2 ~ /^phorepoc-pinephone-update[.]img[.](gz|xz)$/ { print $1; exit }')"
   [ -n "$SUM" ] || { echo "release-arm64: $TAG's SHA256SUMS lists no phorepoc-pinephone-update.img.gz" >&2; exit 1; }
 fi
@@ -62,7 +62,7 @@ if [ -z "${P64_RELEASE:-}" ]; then
   if ! echo "$SUM  $z" | sha256sum -c --status 2>/dev/null; then
     echo "release-arm64: the 32-bit release $TAG"
     for ext in gz xz; do
-      curl -fsSL -o "$z" "https://github.com/Phorepoc/adaptation-pinephone/releases/download/$TAG/phorepoc-pinephone-update.img.$ext" 2>/dev/null         && echo "$SUM  $z" | sha256sum -c --status && break
+      curl -fsSL --retry 5 -o "$z" "https://github.com/Phorepoc/adaptation-pinephone/releases/download/$TAG/phorepoc-pinephone-update.img.$ext" 2>/dev/null         && echo "$SUM  $z" | sha256sum -c --status && break
       rm -f "$z"
     done
     [ -f "$z" ] || { echo "release-arm64: $TAG's update image does not match RELEASE32_SHA256" >&2; exit 1; }
