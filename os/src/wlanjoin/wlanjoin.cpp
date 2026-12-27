@@ -385,6 +385,20 @@ static void RunCmsetup()
 	RDebug::Printf("PH: [wlanjoin] cmsetup: %d", cr);
 	}
 
+// Network time (the 2010 tree has none: phones took NITZ from the cellular network): ntpsync (X4.50, OURS) as a daemon. "any" =
+// over whatever connection somebody else has open, whichever network it is; it never opens one of its own.
+static void StartNetworkTime()
+	{
+	RProcess p;
+	const TInt r = p.Create(_L("ntpsync.exe"), _L("pool.ntp.org 1800 any"));
+	RDebug::Printf("[wlanjoin] ntpsync.exe: create %d", r);
+	if (r == KErrNone)
+		{
+		p.Resume();
+		p.Close();
+		}
+	}
+
 static void RunL()
 	{
 	// Bluetooth on first, the state a Linux PinePhone runs WiFi in (Mobian: hci_h5 + btrtl load the BT patch at boot,
@@ -459,21 +473,6 @@ static void RunL()
 		}
 	TRAPD(fe, FetchL(ss, conn));
 	RDebug::Printf("[wlanjoin] fetch: %d", fe);
-	// network time (the 2010 tree has none: phones took NITZ from the cellular network): ntpsync (X4.50, OURS) as a
-	// daemon on this IAP, every 30 min; give it a few seconds before the TLS test (certificate dates)
-	{
-	RProcess p;
-	TBuf<48> args;
-	args.Format(_L("pool.ntp.org 1800 %u"), iap);
-	TInt pr = p.Create(_L("ntpsync.exe"), args);
-	RDebug::Printf("[wlanjoin] ntpsync.exe: create %d", pr);
-	if (pr == KErrNone)
-		{
-		p.Resume();
-		p.Close();
-		User::After(8000000);
-		}
-	}
 	// TLS over the same connection: ssltest.exe (OURS, the mbedTLS libssl.dll drop-in; "[ssltest] RESULT ...") while
 	// the connection is held, when the ROM carries it
 	{
@@ -559,6 +558,7 @@ GLDEF_C TInt E32Main()
 	CTrapCleanup* tc = CTrapCleanup::New();
 	RDebug::Printf("[wlanjoin] start");
 	RunCmsetup();
+	StartNetworkTime();
 	TRAPD(err, RunL());
 	RDebug::Printf("[wlanjoin] done err=%d", err);
 	// the connection dialogs (WLAN key queries...) cancel themselves while either says "locked"
