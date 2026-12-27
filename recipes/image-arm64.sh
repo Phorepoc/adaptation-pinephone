@@ -37,6 +37,11 @@ if [ -n "${P64_RELEASE:-}" ] && [ -z "${ROMFILES:-}" ]; then
   A64="${PHOREPOC_ADAPTATION_A64:-$HERE/../adaptation-a64}"
   # SoP64 (32-bit apps): its prepare recipe's ROM args (Z:\sop64\bin32), when it ran
   SOP="$PHOREPOC_BUILD/sop64/rom.args"; [ -f "$SOP" ] && export P64_EXTRA_ARGS="${P64_EXTRA_ARGS:+$P64_EXTRA_ARGS:}$SOP"
+  # virtual machines: the drivers as files and their monitor program (HV=0 = without)
+  if [ "${HV:-1}" = 1 ] && [ -f "$ARM64/recipes/hv.sh" ]; then
+    IMAGES="${P64_IMAGES:?}" PHOREPOC_ARM64_BOARD="$HERE/$KB" bash "$ARM64/recipes/hv.sh" "$PHOREPOC_BUILD/hv"
+    export P64_EXTRA_ARGS="${P64_EXTRA_ARGS:+$P64_EXTRA_ARGS:}$PHOREPOC_BUILD/hv/rom.args"
+  fi
   P64_ARCH=arm64 P64_BOARD=pinephone P64_NGA="${NGA:-1}" P64_PLUGINS="${P64_PLUGINS:-$(dirname "${P64_IMAGES:-.}")/plugins}" P64_IMAGES="${P64_IMAGES:?P64_IMAGES = the arm64 images}"   P64_CHECKOUTS="$PDK:$PHOREPOC_CORE:$HERE:$ARM64:$A64${PHOREPOC_KERNEL_LP64:+:$PHOREPOC_KERNEL_LP64}"     bash "$PDK/tools/p64romfiles.sh" "$ROMFILES"
 fi
 
