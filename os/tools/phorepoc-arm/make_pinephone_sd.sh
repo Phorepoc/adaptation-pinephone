@@ -7,7 +7,7 @@
 #
 # Layout (MBR, not GPT: the A64 boot ROM wants the SPL at 8 KiB, where GPT's table would be). The A64 boot ROM reads
 # the SD card BEFORE the eMMC, so the phone boots this card when it is in and its own eMMC system (Mobian, the
-# fallback) when it is out -- nothing on the eMMC is touched. Partition NUMBERS (user, 2026-10-07) vs physical order:
+# fallback) when it is out -- nothing on the eMMC is touched. Partition NUMBERS vs physical order:
 #   raw   8 KiB         u-boot-sunxi-with-spl.bin (Debian's u-boot-sunxi, pinephone build: SPL + ATF + U-Boot)
 #   raw   sector 4096   the kernel's SD log (slot A; slot B's follows) -- a64_glue.cpp KSdLogSector
 #   raw   sector 6144   the A/B control sector {'PHSL', state, len, sum} -- KCtlSector, boot.cmd
