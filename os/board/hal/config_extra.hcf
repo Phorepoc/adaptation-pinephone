@@ -6,3 +6,5 @@ EFastCounterFrequency=ProcessFastCounterFrequency
 // ENanoTickPeriod: the kernel's real nanokernel tick (NKern::TickPeriod, 1000 us), as the 2010 NaviEngine SMP BSP serves
 // it. Syborg's "0" = values.hda's static 10000 did not match the board's 1 ms tick.
 ENanoTickPeriod=ProcessNanoTickPeriod
+// ENumCpus: the number of processors the kernel runs on (without it every program gets 1)
+ENumCpus=GetNumCpus
