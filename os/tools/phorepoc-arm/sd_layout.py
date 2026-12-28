@@ -14,7 +14,7 @@ import sys
 
 MIB = 2048                        # sectors per MiB
 P1 = (4 * MIB, 60 * MIB)          # golden (slot A): FAT32 LBA, bootable
-# 2026-12-02 (user): every C: 8 GiB, each image its own 1 GiB. Slot B stays at 0x220000 (boot.cmd, both kernels'
+# 2026-12-02: every C: 8 GiB, each image its own 1 GiB. Slot B stays at 0x220000 (boot.cmd, both kernels'
 # slot writers, PhoneLab); 64..1088 MiB is left unused (the old 1 GiB C:).
 IMAGE_B = 1024 * MIB              # slot B's image area (the 32-bit KSlotBMax, the arm64 KA64SlotBEnd = A64SD_C_START)
 # Each C: is 8 GiB less 1 MiB: the 2010 NVMemory driver checks its size in 32 bits (sectors << 9), so a partition of
