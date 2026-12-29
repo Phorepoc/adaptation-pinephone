@@ -39,7 +39,11 @@ if [ ! -f /.dockerenv ] && [ -n "${PHOREPOC_IMAGE:-}" ] && command -v docker >/d
   ENVS=(); while IFS= read -r v; do ENVS+=(-e "$v"); done < <(env | sed -n 's/^\(\(PHOREPOC\|P64\|X64\|A64\)_[A-Za-z0-9_]*\|OUT\|NGA\|BUILD_ENV\)=.*/\1/p')
   # a variant's KEY=VALUE pairs (BUILD_ENV: SSM_TEST=phebench ...) reach the ROM tools as they reach the components
   for kv in ${BUILD_ENV:-}; do ENVS+=(-e "$kv"); done
-  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$W:$W" -w "$PWD" "${ENVS[@]}" "$PHOREPOC_IMAGE" bash "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" "$@"
+  # the build tree was made in a container with these fixed names (phe component build), and the links in it that give the
+  # headers their other spellings (build/casefix) name them: without the mounts what a recipe compiles finds no such header
+  MOUNTS=(-v "${PHOREPOC_BUILD}:/build:ro" -v "${PHOREPOC_CORE:?}:/core:ro" -v "${PHOREPOC_OS_ROOT:-$PHOREPOC_CORE/os}:/os:ro" \
+          -v "${PHOREPOC_SYMBIAN:-$PHOREPOC_CORE/symbian}:/symbian:ro")
+  docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$W:$W" "${MOUNTS[@]}" -w "$PWD" "${ENVS[@]}" "$PHOREPOC_IMAGE" bash "$(cd "$(dirname "$0")" && pwd)/$(basename "$0")" "$@"
   sd_card
   exit
 fi
