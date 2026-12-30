@@ -62,12 +62,10 @@ Replace `E:\` with wherever the partition is mounted. The script writes a `.deco
 - **Sound** through the speaker.
 - **The cameras**: rear and front stills with the Camera app, installed as a SIS from [camera-a64](https://github.com/Phorepoc/camera-a64/releases/latest).
 - **The motion sensors**, through Symbian's own sensor framework.
-- **Apps and games** made for Symbian^3, installed from SIS files. The 64-bit image runs them through [SoP64](https://github.com/Phorepoc/SoP64).
-- **The modem**: the phone registers with the network, shows its kind (2G to 4G) and asks for the PIN of the SIM card. Incoming calls, incoming text messages and mobile data work.
-- **Virtual machines**, on the 64-bit image: Linux in a machine of its own, with a console, a screen, disks and a network.
-- **The command line**: Terminal with zsh and about 100 Unix commands.
+- **Apps and games** made for Symbian^3, installed from SIS files.
+- **The modem**: incoming calls and text messages, and mobile data.
 
-Tested with a simulated modem only so far: outgoing calls and messages, and multimedia messages. Not yet: the headphone jack and the camera flash.
+Not yet: the headphone jack and the camera flash.
 
 ## Building
 
