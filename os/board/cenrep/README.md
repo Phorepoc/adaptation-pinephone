@@ -13,6 +13,7 @@ and check with `file <file>` ("Unicode text, UTF-16, little-endian").
 
 | uid | what | why the Phorepoc value differs from the generated defaults |
 |---|---|---|
+| `10200c8c` | light settings (`hwrmlightdomaincrkeys.h`) | key 4 `KLightTargetMask` = **19** (generated: 3 = display and keyboard): + `ECustomTarget1`, the status LED for programs (core `os/src/pheled/pheled.h`). The rest = the generated defaults. |
 | `10282df0` | sensor settings (gssensorplugin's `sensorplugin_10282DF0.crml`; the 2010 defaults are all 0 = sensors off) | sensors on (key 1 = 1) and turning control = auto-rotate (key 3 = 4), as a shipping S60 phone sets them |
 | `10282f0f` | the orientation SSY's threshold/timer table (`internalorientationcrkeys.h`) | a shipping S60 phone's 60 values (the 2010 confml defaults are 5/150, 30/300 ...); a starting point, to be retuned on the PinePhone |
 | `1020507e` | sensor server settings (`sensrvprivatecrkeys.h`) | key 2 = SSY thread stack **16384** (2010: 4096). The GCC-built ECOM load path (`REComSession::CreateImplementationL` -> `RLibrary::InitL`) overflows the 4 KB stack of the SSY thread; RVCT frames fit, GCC's do not. The rest = a shipping S60 phone's values (timeout 60 s, heap max 65535, inactivity 60 s). |
