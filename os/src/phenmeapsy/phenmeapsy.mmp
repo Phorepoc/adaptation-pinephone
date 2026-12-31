@@ -20,5 +20,5 @@ SOURCEPATH		.
 SOURCE			phenmeapsy.cpp
 
 LIBRARY			euser.lib c32.lib
-LIBRARY			lbs.lib epospluginfw.lib
+LIBRARY			lbs.lib epospluginfw.lib eposindicator.lib
 LIBRARY			estor.lib bafl.lib efsrv.lib inetprotutil.lib

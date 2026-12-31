@@ -9,6 +9,8 @@ from paths import OS_ROOT  # noqa: F401
 
 _L = "oss.FCL.sf.os.lbs/"
 _BT = "baseline/symbian-2010/oss.FCL.sf.os.lbs/datasourcemodules/bluetoothgpspositioningmodule/btgpspsy/"
+_S = "oss.FCL.sf.mw.locationsrv/locationsystemui/locationsysui/"
+_SI = "baseline/symbian-2010/" + _S + "locsysuiview/inc"
 
 COMPONENTS = {
     "btprobe": dict(mmp=os.path.join(OS_ROOT, "src/btprobe/btprobe.mmp"), test=True),
@@ -77,6 +79,16 @@ COMPONENTS = {
                        incs_first=["src/phenmeapsy/shim", _BT + "inc", _BT + "inc/Nmea", _BT + "inc/Utils", _BT + "inc/RequestHandler",
                                    _BT + "inc/Settings"],
                        extra=[_BT + "src/Nmea/BTGPSNmeaParser.cpp", _BT + "src/BTGPSFix.cpp", _BT + "src/Utils/BTGPSNmeaBuffer.cpp"]),
+    # Settings > Positioning, the release's own: the page, the list of positioning methods (switch one off or on, choose the order), the
+    # units and the format of coordinates; the sign in the status area while a program uses the position. The bld.infs copy the shared
+    # headers (locationsettings.h ...) out of locsysuiview/inc first: here that directory is on the include path
+    "locsysuiview": dict(mmp=_S + "locsysuiview/group/locsysuiview.mmp"),
+    "locsysuiengine": dict(mmp=_S + "locsysuiengine/group/locsysuiengine.mmp", incs_first=[_SI]),
+    "locpsysettingseng": dict(mmp=_S + "locpsysettings/locpsysettingseng/group/locpsysettingseng.mmp", incs_first=[_SI]),
+    "locpsysettingsui": dict(mmp=_S + "locpsysettings/locpsysettingsui/group/locpsysettingsui.mmp", incs_first=[_SI]),
+    "locnotprefplugin": dict(mmp=_S + "locnotprefplugin/group/locnotprefplugin.mmp", incs_first=[_SI],
+                             rom_data=[r"private\10202be9\10206910.txt=data/lbs/10206910.txt"]),
+    "locgpsindicatorplugin": dict(mmp=_S + "locgpsindicatorplugin/group/locgpsindicatorplugin.mmp", incs_first=[_SI]),
     # the test: RPositionServer -> RPositioner on the serial PSY; SSM_TEST=phelbstest; module status + satellite counts, no coordinates
     "phelbstest": dict(mmp=os.path.join(OS_ROOT, "src/phelbstest/phelbstest.mmp"), test=True),
     # pheltsy SIM rung: the SIM, registration, operator and signal through ETel / the licensee TSY (read-only; identifiers masked);

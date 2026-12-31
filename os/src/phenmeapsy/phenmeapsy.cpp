@@ -19,6 +19,7 @@
 #include <ecom/implementationproxy.h>
 #include <lbs/epos_cpositioner.h>
 #include <lbs/epos_mpositionerstatus.h>
+#include <lbs/epos_intgpshwstatus.h>
 #include <lbspositioninfo.h>
 #include <lbssatellite.h>
 #include <lbs.h>
@@ -78,6 +79,7 @@ private:
 	void Process(const TDesC8& aData);
 	void Inform();
 	void Report(TPositionModuleStatus::TDeviceStatus aDev, TPositionModuleStatus::TDataQualityStatus aQ);
+	void Sign(CPosIntGpsHwStatus::TIntGpsHwStatus aState);
 	// from CActive
 	void RunL();
 	void DoCancel();
@@ -96,6 +98,7 @@ private:
 	RPointerArray<CPhePositioner> iPsy;
 	TPositionModuleStatus::TDeviceStatus iDev;
 	TPositionModuleStatus::TDataQualityStatus iQual;
+	CPosIntGpsHwStatus* iSign;		// the sign in the status area
 	friend class CPhePositioner;
 	};
 
@@ -161,6 +164,7 @@ void CPheNmea::ConstructL()
 	iTick->Start(KTickUs, KTickUs, TCallBack(TickCb, this));
 	iDev = TPositionModuleStatus::EDeviceInactive;
 	iQual = TPositionModuleStatus::EDataQualityUnknown;
+	TRAP_IGNORE(iSign = CPosIntGpsHwStatus::NewL());		// positions are given without it too
 	RDebug::Printf("PH: nmeapsy source created");
 	}
 
@@ -184,6 +188,7 @@ CPheNmea::~CPheNmea()
 	Cancel();
 	delete iTick;
 	CloseAll();
+	delete iSign;
 	delete iFix;
 	delete iLast;
 	delete iBuf;
@@ -232,7 +237,16 @@ void CPheNmea::Report(TPositionModuleStatus::TDeviceStatus aDev, TPositionModule
 	st.SetDataQualityStatus(aQ);
 	for (TInt i = 0; i < iPsy.Count(); ++i)
 		iPsy[i]->ReportStatus(st);
+	// as lbsmanagermainlogic.cpp: in use = the sign moves
+	Sign(aDev == TPositionModuleStatus::EDeviceActive ? CPosIntGpsHwStatus::EStatusActive
+		: aDev >= TPositionModuleStatus::EDeviceInitialising ? CPosIntGpsHwStatus::EStatusOn : CPosIntGpsHwStatus::EStatusOff);
 	RDebug::Printf("PH: nmeapsy status device %d quality %d", (TInt)aDev, (TInt)aQ);
+	}
+
+void CPheNmea::Sign(CPosIntGpsHwStatus::TIntGpsHwStatus aState)
+	{
+	if (iSign)
+		TRAP_IGNORE(iSign->SetStatusL(aState));
 	}
 
 void CPheNmea::CloseAll()
@@ -250,6 +264,7 @@ void CPheNmea::CloseAll()
 		iSrvOk = EFalse;
 		}
 	iOpen = EFalse;
+	Sign(CPosIntGpsHwStatus::EStatusOff);
 	}
 
 static TInt ReadFor(RComm& aPort, TDes8& aBuf, TInt aUs)
