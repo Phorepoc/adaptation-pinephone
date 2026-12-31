@@ -26,6 +26,13 @@
 #define A64_LED_BLUE_PORT 3
 #define A64_LED_BLUE_PIN 20
 
+// The white LED beside the rear camera: an SGM3140 (its supply, DCDC1, is always on). Boards 1.1 and later; the first
+// developer boards (1.0) have the two pins the other way round.
+#define A64_TORCH_EN_PORT 3
+#define A64_TORCH_EN_PIN 24
+#define A64_TORCH_FLASH_PORT 2
+#define A64_TORCH_FLASH_PIN 3
+
 // The vibration motor's switch: active high (the motor's supply, DCDC1, is always on)
 #define A64_VIBRA_PORT 3
 #define A64_VIBRA_PIN 2
